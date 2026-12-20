@@ -3,8 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta property="og:type" content="website">
 <meta property="og:title" content="Alguien se ha acordado de ti">
-<meta property="og:description" content="Te han hecho un muñeco de nieve. Ábrelo y lee tu carta.">
+<meta property="og:description" content="Te han hecho un muñeco de nieve. Toca para abrir tu carta.">
+<meta property="og:image" content="https://estoesazahar-jpg.github.io/muneco/preview.jpg?v=2">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:site_name" content="esto es azahar">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <title>Haz tu muñeco de nieve</title>
 <meta name="claude:search" content="Tarjeta navideña de esto es azahar: montas un muñeco de nieve para otra persona, eliges sombrero, bufanda, cara, brazos, un extra, flores y el cielo, escribes para quién es y tu propia carta, y se lo mandas con un enlace o por WhatsApp. El muñeco sostiene una carta que se abre al tocarla, y quien la recibe puede hacer uno para otra persona. Escena ilustrada en morado, lila y crema, como una postal o un creador de avatares.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -85,6 +92,7 @@ footer a{color:var(--lilac);font:600 15px Inter,system-ui,sans-serif}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 
+<script data-goatcounter="https://estoesazahar.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -139,11 +147,11 @@ footer a{color:var(--lilac);font:600 15px Inter,system-ui,sans-serif}
     <p class="note">Monta tu muñeco y mándaselo a quien te acuerdes hoy.</p>
   </section>
 </div>
-<footer>¿Creamos algo bonito?<br><a href="https://www.instagram.com/estoesazahar/" target="_blank" rel="noopener">@estoesazahar en Instagram</a><p class="priv">Privacidad: este juego no guarda nada. Ni nombres ni cartas: todo viaja solo dentro del enlace que tú envías. No usa cookies ni recoge datos. Por favor, no escribas en la carta datos personales sensibles.</p></footer>
+<footer>¿Creamos algo bonito?<br><a href="https://www.instagram.com/estoesazahar/" target="_blank" rel="noopener">@estoesazahar en Instagram</a><p class="priv">Privacidad: este juego no guarda nada. Ni nombres ni cartas: todo viaja solo dentro del enlace que tú envías. No usa cookies ni recoge datos personales: solo cuenta de forma anónima cuántas tarjetas se crean y se abren (con GoatCounter, sin cookies). Por favor, no escribas en la carta datos personales sensibles.</p></footer>
 
 <script>
 {
-const BASE=/^https?:$/.test(location.protocol)&&!/claude/.test(location.hostname)?location.origin+location.pathname:"https://claude.ai/artifact/XoZ2da6eXt7F6BHFAcDNHf";
+const BASE=/^https?:$/.test(location.protocol)&&!/claude/.test(location.hostname)?location.origin+location.pathname+"?v=2":"https://claude.ai/artifact/XoZ2da6eXt7F6BHFAcDNHf";
 const C=[
  {k:"Sombrero",o:["Ninguno","Chistera","Gorro de lana","Corona de acebo","Corona dorada","Corona de flores"]},
  {k:"Bufanda",o:["Sin bufanda","Morada","Lila","Dorada","De rayas"]},
@@ -247,19 +255,29 @@ function texts(){
 }
 const hx=s=>Array.from(new TextEncoder().encode(s)).map(b=>b.toString(16).padStart(2,"0")).join("");
 const unhx=h=>{try{const b=new Uint8Array((h.match(/../g)||[]).map(p=>parseInt(p,16)));return new TextDecoder().decode(b)}catch(_){return ""}};
-function code(){return "t"+st.join("")+"-9-"+hx(clean($("fTo").value))+"-"+hx(clean($("fFrom").value))+"-"+hx(letter())}
+const b64u=u8=>{let s="";u8.forEach(b=>s+=String.fromCharCode(b));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
+const ub64u=t=>{const s=atob(t.replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(s,c=>c.charCodeAt(0))};
+async function pipe(u8,T){const st=new Blob([u8]).stream().pipeThrough(new T("deflate-raw"));return new Uint8Array(await new Response(st).arrayBuffer())}
+async function code(){
+ const raw=new TextEncoder().encode([clean($("fTo").value),clean($("fFrom").value),letter()].join("\u0001"));
+ let tag="u",data=raw;
+ try{if(window.CompressionStream){const z=await pipe(raw,CompressionStream);if(z.length<raw.length){tag="z";data=z}}}catch(_){}
+ return st.join("")+tag+b64u(data);
+}
 function mode(m){
  if(typeof closeL=="function")closeL();
  $("make").hidden=m!="make";$("send").hidden=m!="send";$("got").hidden=m!="got";
  if(m=="got"){$("h1").textContent="Alguien se ha acordado de ti";$("sub").textContent="Te han hecho un muñeco de nieve"}
  else{$("h1").textContent="Haz un muñeco de nieve para alguien";$("sub").textContent="Móntalo a su medida y mándaselo: «me he acordado de ti»"}
 }
-function share(){
- const c=code(), url=BASE+"#"+c;
+const gc=(path,title)=>{try{window.goatcounter&&window.goatcounter.count&&window.goatcounter.count({path,title,event:true})}catch(_){}};
+async function share(){
+ gc("tarjeta-creada","Tarjeta creada");
+ const c=await code(), url=BASE+"#"+c;
  try{history.replaceState(null,"","#"+c)}catch(_){}
  $("link").value=url;
  const to=clean($("fTo").value);
- $("wa").href="https://wa.me/?text="+encodeURIComponent((to?to+", t":"T")+"e he hecho un muñeco de nieve ⛄ "+url);
+ $("wa").href="https://wa.me/?text="+encodeURIComponent((to?to+", t":"T")+"e he hecho un muñeco de nieve. Toca para abrir tu carta:\n\n"+url);
  $("copy").textContent="Copiar enlace";
  mode("send");
  $("card").scrollIntoView({behavior:"smooth",block:"start"});
@@ -272,7 +290,8 @@ $("rnd").addEventListener("click",()=>{st=C.map(c=>Math.floor(Math.random()*c.o.
 $("make-btn").addEventListener("click",share);
 const openL=()=>{$("letter").hidden=false;$("env").hidden=true;$("hint").textContent="Haz una captura y compártela";$("close").focus()};
 const closeL=()=>{$("letter").hidden=true;$("env").hidden=false;$("hint").textContent="Toca la carta que tiene en la mano"};
-$("env").addEventListener("click",openL);$("close").addEventListener("click",closeL);
+$("env").addEventListener("click",()=>{openL();if(!$("got").hidden)gc("carta-abierta","Carta abierta por quien la recibe")});
+$("wa").addEventListener("click",()=>gc("enviada-whatsapp","Enviada por WhatsApp"));$("close").addEventListener("click",closeL);
 $("letter").addEventListener("click",ev=>{if(ev.target.id=="letter")closeL()});
 addEventListener("keydown",ev=>{if(ev.key=="Escape"&&!$("letter").hidden)closeL()});
 $("edit").addEventListener("click",()=>{try{history.replaceState(null,"",location.pathname+location.search)}catch(_){}mode("make")});
@@ -287,8 +306,20 @@ addEventListener("keydown",ev=>{if((ev.key=="ArrowRight"||ev.key=="ArrowLeft")&&
 const sc=$("scene");
 for(let i=0;i<38;i++){const f=document.createElement("i");f.className="flake";const s=2+Math.random()*5;f.style.cssText=`left:${Math.random()*100}%;width:${s}px;height:${s}px;animation-duration:${6+Math.random()*8}s;animation-delay:${-Math.random()*14}s`;sc.appendChild(f)}
 
-function fromHash(){
+async function fromHash(){
  const h=location.hash||"";
+ let n=/^#(\d{9})([uz])([A-Za-z0-9_-]{1,2000})$/.exec(h);
+ if(n){
+  const v=n[1].split("").map(Number);
+  if(v.some((d,i)=>d>=C[i].o.length))return false;
+  try{
+   let u8=ub64u(n[3]);
+   if(n[2]=="z"){if(!window.DecompressionStream)return false;u8=await pipe(u8,DecompressionStream)}
+   const [to="",fr="",tx=""]=new TextDecoder().decode(u8).split("\u0001");
+   st=v;$("fTo").value=to.slice(0,24);$("fFrom").value=fr.slice(0,24);$("fMsg").value=tx.slice(0,280);
+   return true;
+  }catch(_){return false}
+ }
  let m=/^#t(\d{8,9})-(\d)-([0-9a-f]{0,200})-([0-9a-f]{0,200})-([0-9a-f]{0,1400})$/.exec(h);
  if(m){
   const v=(m[1].length==8?m[1]+"0":m[1]).split("").map(Number);
@@ -302,8 +333,8 @@ function fromHash(){
  if(m){const v=(m[1]+"0").split("").map(Number);if(!v.some((d,i)=>d>=C[i].o.length))st=v}
  return false;
 }
-function start(d){
- let got=fromHash();
+async function start(d){
+ let got=await fromHash();
  if(!got&&d){
   if(Array.isArray(d.st)&&d.st.length==C.length&&d.st.every((v,i)=>Number.isInteger(v)&&v>=0&&v<C[i].o.length))st=d.st;
   if(Number.isInteger(d.tab)&&d.tab>=0&&d.tab<C.length)tab=d.tab;
@@ -313,7 +344,7 @@ function start(d){
 }
 window.claude?.hot?.snapshot?.(()=>({st,tab,f:{fTo:$("fTo").value,fFrom:$("fFrom").value,fMsg:$("fMsg").value}}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-addEventListener("hashchange",()=>{if(fromHash()){draw();tabs();texts();mode("got")}});
+addEventListener("hashchange",async()=>{if(await fromHash()){draw();tabs();texts();mode("got")}});
 }
 </script>
 
